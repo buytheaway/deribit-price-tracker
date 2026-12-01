@@ -1,0 +1,61 @@
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "deribit-price-tracker"
+version = "1.0.0"
+description = "Deribit BTC/ETH index price collection and REST API"
+readme = "README.md"
+requires-python = ">=3.12,<3.13"
+dependencies = [
+    "fastapi==0.165.0",
+    "uvicorn==0.55.0",
+    "aiohttp==3.13.5",
+    "SQLAlchemy==2.0.58",
+    "psycopg[binary]==3.3.9",
+    "alembic==1.20.1",
+    "celery[redis]==5.7.0",
+    "pydantic-settings==2.16.3",
+]
+
+[dependency-groups]
+dev = [
+    "pytest==9.2.0",
+    "pytest-asyncio==1.5.0",
+    "pytest-cov==7.1.0",
+    "pytest-socket==0.8.1",
+    "httpx==0.29.0",
+    "aioresponses==0.7.9",
+    "ruff==0.17.6",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["app"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+asyncio_default_test_loop_scope = "function"
+addopts = "-ra --strict-markers"
+markers = ["integration: requires TEST_DATABASE_URL and a real PostgreSQL server"]
+filterwarnings = ["error", "ignore::DeprecationWarning:celery.*", "ignore::DeprecationWarning:kombu.*"]
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "ASYNC", "S"]
+ignore = ["S101"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105", "S106", "S608"]
+
+[tool.coverage.run]
+source = ["app"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true

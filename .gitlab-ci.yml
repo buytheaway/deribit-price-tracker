@@ -1,0 +1,54 @@
+image: python:3.12-slim-bookworm
+
+stages:
+  - lint
+  - test
+
+variables:
+  PIP_DISABLE_PIP_VERSION_CHECK: "1"
+  UV_CACHE_DIR: "$CI_PROJECT_DIR/.uv-cache"
+
+cache:
+  key:
+    files:
+      - uv.lock
+  paths:
+    - .uv-cache/
+
+before_script:
+  - pip install --no-cache-dir uv==0.12.23
+  - uv sync --frozen
+
+lint:
+  stage: lint
+  script:
+    - uv run --frozen ruff check .
+    - uv run --frozen ruff format --check .
+    - uv export --frozen --no-dev --no-emit-project --no-header --output-file /tmp/requirements.lock > /dev/null
+    - cmp requirements.lock /tmp/requirements.lock
+
+unit:
+  stage: test
+  script:
+    - uv run --frozen pytest tests/unit --disable-socket --allow-unix-socket --allow-hosts=127.0.0.1,::1 --cov=app --cov-report=term-missing --junitxml=junit.xml
+  artifacts:
+    when: always
+    reports:
+      junit: junit.xml
+
+integration:
+  stage: test
+  services:
+    - name: postgres:16-alpine
+      alias: postgres
+  variables:
+    POSTGRES_USER: tracker
+    POSTGRES_PASSWORD: ci-test-only
+    POSTGRES_DB: prices_test
+    TEST_DATABASE_URL: postgresql+psycopg://tracker:ci-test-only@postgres:5432/prices_test
+  script:
+    - uv run --frozen pytest tests/integration --junitxml=junit.xml
+  artifacts:
+    when: always
+    reports:
+      junit: junit.xml
